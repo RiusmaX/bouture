@@ -6,3 +6,6 @@ coverage/
 .DS_Store
 # Client Prisma : régénéré par npm install (postinstall)
 apps/api/src/generated/
+
+# Secrets de la mise en conteneurs
+.env.prod
