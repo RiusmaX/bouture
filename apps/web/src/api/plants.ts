@@ -19,10 +19,12 @@ export function usePlants(query: Partial<PlantListQuery>) {
   });
 }
 
-export function usePlant(id: number) {
+// enabled : false en création, il n'y a rien à charger
+export function usePlant(id: number, enabled = true) {
   return useQuery({
     queryKey: plantKeys.detail(id),
     queryFn: () => apiFetch<Plant>(`/plants/${id}`),
+    enabled,
   });
 }
 

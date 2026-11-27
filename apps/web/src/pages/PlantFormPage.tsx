@@ -1,50 +1,57 @@
 import { useNavigate, useParams } from 'react-router';
-import { useCreatePlant, usePlant, useUpdatePlant } from '@/api/plants';
+import type { PlantInput } from '@bouture/shared';
+import { useCreatePlant, useDeletePlant, usePlant, useUpdatePlant } from '@/api/plants';
+import { ConfirmDelete } from '@/components/ConfirmDelete';
 import { PlantForm } from '@/components/PlantForm';
 import { ErrorMessage, Loading } from '@/components/QueryState';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
-export function NewPlantPage() {
-  useDocumentTitle('Nouveau végétal');
+// Une seule page pour créer et modifier : /plants/new ou /plants/12/edit
+export function PlantFormPage() {
+  const id = Number(useParams().id); // NaN sur /plants/new
+  const isEdit = !Number.isNaN(id);
   const navigate = useNavigate();
+
+  const { data: plant, isPending, error } = usePlant(id, isEdit);
   const createPlant = useCreatePlant();
-
-  return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold text-primary">Nouveau végétal</h1>
-      {createPlant.error && <ErrorMessage error={createPlant.error} />}
-      <PlantForm
-        submitLabel="Créer"
-        onSubmit={async (input) => {
-          const plant = await createPlant.mutateAsync(input);
-          navigate(`/plants/${plant.id}`);
-        }}
-      />
-    </div>
-  );
-}
-
-export function EditPlantPage() {
-  const id = Number(useParams().id);
-  const navigate = useNavigate();
-  const { data: plant, isPending, error } = usePlant(id);
   const updatePlant = useUpdatePlant(id);
-  useDocumentTitle(plant ? `Modifier ${plant.name}` : 'Modifier');
+  const deletePlant = useDeletePlant();
+  const title = isEdit ? `Modifier ${plant?.name ?? ''}` : 'Nouveau végétal';
+  useDocumentTitle(title);
 
-  if (isPending) return <Loading />;
-  if (error) return <ErrorMessage error={error} />;
+  if (isEdit && isPending) return <Loading />;
+  if (isEdit && error) return <ErrorMessage error={error} />;
+
+  const save = async (input: PlantInput) => {
+    const saved = isEdit
+      ? await updatePlant.mutateAsync(input)
+      : await createPlant.mutateAsync(input);
+    navigate(`/plants/${saved.id}`);
+  };
+
+  const remove = () =>
+    deletePlant.mutate(id, { onSuccess: () => navigate('/plants', { replace: true }) });
+
+  const mutationError = createPlant.error ?? updatePlant.error ?? deletePlant.error;
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold text-primary">Modifier {plant.name}</h1>
-      {updatePlant.error && <ErrorMessage error={updatePlant.error} />}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold text-primary">{title}</h1>
+        {isEdit && (
+          <ConfirmDelete
+            title={`Supprimer ${plant?.name} ?`}
+            description="Le végétal disparaît du catalogue. Cette action est définitive."
+            onConfirm={remove}
+          />
+        )}
+      </div>
+      {mutationError && <ErrorMessage error={mutationError} />}
       <PlantForm
+        key={plant?.id ?? 'new'}
         plant={plant}
-        submitLabel="Enregistrer"
-        onSubmit={async (patch) => {
-          await updatePlant.mutateAsync(patch);
-          navigate(`/plants/${id}`);
-        }}
+        submitLabel={isEdit ? 'Enregistrer' : 'Créer'}
+        onSubmit={save}
       />
     </div>
   );

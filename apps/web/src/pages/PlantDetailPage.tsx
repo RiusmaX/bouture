@@ -1,8 +1,7 @@
 import { ArrowLeftIcon, PencilIcon } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { categoryLabels } from '@bouture/shared';
-import { useDeletePlant, usePlant } from '@/api/plants';
-import { ConfirmDelete } from '@/components/ConfirmDelete';
+import { usePlant } from '@/api/plants';
 import { ErrorMessage, Loading } from '@/components/QueryState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,9 +11,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 export function PlantDetailPage() {
   // Le paramètre :id de l'adresse /plants/:id, toujours une chaîne
   const id = Number(useParams().id);
-  const navigate = useNavigate();
   const { data: plant, isPending, error } = usePlant(id);
-  const deletePlant = useDeletePlant();
   useDocumentTitle(plant?.name ?? 'Végétal');
 
   if (isPending) return <Loading />;
@@ -33,16 +30,8 @@ export function PlantDetailPage() {
               <PencilIcon aria-hidden /> Modifier
             </Link>
           </Button>
-          <ConfirmDelete
-            title={`Supprimer ${plant.name} ?`}
-            description="Le végétal disparaît du catalogue. Cette action est définitive."
-            onConfirm={() =>
-              deletePlant.mutate(id, { onSuccess: () => navigate('/plants', { replace: true }) })
-            }
-          />
         </div>
       </div>
-      {deletePlant.error && <ErrorMessage error={deletePlant.error} />}
       <p className="text-muted-foreground italic">{plant.latinName}</p>
       <dl className="grid max-w-md grid-cols-2 gap-2 text-sm">
         <dt className="text-muted-foreground">Catégorie</dt>
